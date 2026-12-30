@@ -1,0 +1,391 @@
+# Macro series used by nowcast.
+#
+# frequency            native sampling frequency on FRED
+# transform            intended Day-2 transformation (not applied yet)
+# publication_lag_days typical days after the observation period ends until
+#                      the first official print (used later for the ragged edge)
+# used_for             gdp | inflation | both | target
+#
+# Transforms:
+#   level     keep the published units
+#   diff      first difference
+#   log       natural log
+#   log_diff  first difference of the natural log (approx. growth rate)
+#   pch       percent change
+#   pca       compounded annualized growth rate (GDP convention)
+
+series:
+  # --- Targets ----------------------------------------------------------------
+  - id: GDPC1
+    name: Real Gross Domestic Product
+    frequency: quarterly
+    units: billions of chained 2017 dollars
+    transform: pca
+    publication_lag_days: 30
+    category: target
+    seasonal_adjustment: saar
+    source: U.S. Bureau of Economic Analysis
+    used_for: [target]
+    notes: Advance estimate arrives about 30 days after quarter-end; later revisions follow.
+
+  - id: A191RL1Q225SBEA
+    name: Real GDP growth, quarterly SAAR
+    frequency: quarterly
+    units: percent change at annual rate
+    transform: level
+    publication_lag_days: 30
+    category: target
+    seasonal_adjustment: saar
+    source: U.S. Bureau of Economic Analysis
+    used_for: [target]
+    notes: Official real GDP growth print used to score the GDP nowcast.
+
+  - id: CPIAUCSL
+    name: Consumer Price Index for All Urban Consumers, All Items
+    frequency: monthly
+    units: index 1982-1984=100
+    transform: log_diff
+    publication_lag_days: 13
+    category: prices
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [target, inflation]
+    notes: Headline CPI; monthly inflation target is the log-difference of this index.
+
+  - id: CPILFESL
+    name: CPI All Urban Consumers, All Items Less Food and Energy
+    frequency: monthly
+    units: index 1982-1984=100
+    transform: log_diff
+    publication_lag_days: 13
+    category: prices
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [inflation]
+    notes: Core CPI.
+
+  - id: PCEPI
+    name: Personal Consumption Expenditures Price Index
+    frequency: monthly
+    units: index 2017=100
+    transform: log_diff
+    publication_lag_days: 30
+    category: prices
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Economic Analysis
+    used_for: [target, inflation]
+    notes: Headline PCE inflation, the Fed's preferred gauge.
+
+  - id: PCEPILFE
+    name: PCE Price Index Excluding Food and Energy
+    frequency: monthly
+    units: index 2017=100
+    transform: log_diff
+    publication_lag_days: 30
+    category: prices
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Economic Analysis
+    used_for: [inflation]
+    notes: Core PCE.
+
+  # --- Labor ------------------------------------------------------------------
+  - id: PAYEMS
+    name: All Employees, Total Nonfarm
+    frequency: monthly
+    units: thousands of persons
+    transform: log_diff
+    publication_lag_days: 7
+    category: labor
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [gdp]
+    notes: Establishment survey payrolls; released with the unemployment rate.
+
+  - id: UNRATE
+    name: Civilian Unemployment Rate
+    frequency: monthly
+    units: percent
+    transform: diff
+    publication_lag_days: 7
+    category: labor
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [gdp]
+    notes: Household survey unemployment rate.
+
+  - id: CIVPART
+    name: Civilian Labor Force Participation Rate
+    frequency: monthly
+    units: percent
+    transform: diff
+    publication_lag_days: 7
+    category: labor
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [gdp]
+
+  - id: AWHAETP
+    name: Average Weekly Hours of Production and Nonsupervisory Employees, Total Private
+    frequency: monthly
+    units: hours
+    transform: diff
+    publication_lag_days: 7
+    category: labor
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [gdp]
+
+  - id: CES0500000003
+    name: Average Hourly Earnings of All Employees, Total Private
+    frequency: monthly
+    units: dollars per hour
+    transform: log_diff
+    publication_lag_days: 7
+    category: labor
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [both]
+    notes: Wage growth is informative for both activity and inflation.
+
+  - id: ICSA
+    name: Initial Claims
+    frequency: weekly
+    units: number
+    transform: log
+    publication_lag_days: 5
+    category: labor
+    seasonal_adjustment: sa
+    source: U.S. Employment and Training Administration
+    used_for: [gdp]
+    notes: Week ending Saturday; released the following Thursday.
+
+  - id: CCSA
+    name: Continued Claims (Insured Unemployment)
+    frequency: weekly
+    units: number
+    transform: log
+    publication_lag_days: 12
+    category: labor
+    seasonal_adjustment: sa
+    source: U.S. Employment and Training Administration
+    used_for: [gdp]
+
+  # --- Activity, consumption, housing ----------------------------------------
+  - id: INDPRO
+    name: Industrial Production Index
+    frequency: monthly
+    units: index 2017=100
+    transform: log_diff
+    publication_lag_days: 16
+    category: activity
+    seasonal_adjustment: sa
+    source: Board of Governors of the Federal Reserve System
+    used_for: [gdp]
+
+  - id: IPMAN
+    name: Industrial Production, Manufacturing
+    frequency: monthly
+    units: index 2022=100
+    transform: log_diff
+    publication_lag_days: 16
+    category: activity
+    seasonal_adjustment: sa
+    source: Board of Governors of the Federal Reserve System
+    used_for: [gdp]
+
+  - id: TCU
+    name: Capacity Utilization, Total Industry
+    frequency: monthly
+    units: percent of capacity
+    transform: diff
+    publication_lag_days: 16
+    category: activity
+    seasonal_adjustment: sa
+    source: Board of Governors of the Federal Reserve System
+    used_for: [gdp]
+
+  - id: RSAFS
+    name: Advance Retail Sales, Retail and Food Services
+    frequency: monthly
+    units: millions of dollars
+    transform: log_diff
+    publication_lag_days: 15
+    category: consumption
+    seasonal_adjustment: sa
+    source: U.S. Census Bureau
+    used_for: [gdp]
+
+  - id: RRSFS
+    name: Advance Real Retail and Food Services Sales
+    frequency: monthly
+    units: millions of 1982-84 dollars
+    transform: log_diff
+    publication_lag_days: 15
+    category: consumption
+    seasonal_adjustment: sa
+    source: U.S. Census Bureau
+    used_for: [gdp]
+    notes: Inflation-adjusted retail sales; closer to real consumption.
+
+  - id: HOUST
+    name: Housing Starts, Total New Privately Owned
+    frequency: monthly
+    units: thousands of units, SAAR
+    transform: log
+    publication_lag_days: 18
+    category: housing
+    seasonal_adjustment: saar
+    source: U.S. Census Bureau
+    used_for: [gdp]
+
+  - id: PERMIT
+    name: New Private Housing Units Authorized by Building Permits
+    frequency: monthly
+    units: thousands of units, SAAR
+    transform: log
+    publication_lag_days: 18
+    category: housing
+    seasonal_adjustment: saar
+    source: U.S. Census Bureau
+    used_for: [gdp]
+
+  - id: DGORDER
+    name: Manufacturers' New Orders, Durable Goods
+    frequency: monthly
+    units: millions of dollars
+    transform: log_diff
+    publication_lag_days: 26
+    category: activity
+    seasonal_adjustment: sa
+    source: U.S. Census Bureau
+    used_for: [gdp]
+
+  - id: NEWORDER
+    name: Manufacturers' New Orders, Nondefense Capital Goods Excluding Aircraft
+    frequency: monthly
+    units: millions of dollars
+    transform: log_diff
+    publication_lag_days: 26
+    category: activity
+    seasonal_adjustment: sa
+    source: U.S. Census Bureau
+    used_for: [gdp]
+    notes: Core capital goods orders; a standard GDPNow-style input.
+
+  - id: DSPIC96
+    name: Real Disposable Personal Income
+    frequency: monthly
+    units: billions of chained 2017 dollars
+    transform: log_diff
+    publication_lag_days: 30
+    category: income
+    seasonal_adjustment: saar
+    source: U.S. Bureau of Economic Analysis
+    used_for: [gdp]
+
+  - id: PCEC96
+    name: Real Personal Consumption Expenditures
+    frequency: monthly
+    units: billions of chained 2017 dollars
+    transform: log_diff
+    publication_lag_days: 30
+    category: consumption
+    seasonal_adjustment: saar
+    source: U.S. Bureau of Economic Analysis
+    used_for: [gdp]
+
+  # --- Surveys ----------------------------------------------------------------
+  - id: UMCSENT
+    name: University of Michigan Consumer Sentiment
+    frequency: monthly
+    units: index 1966:Q1=100
+    transform: level
+    publication_lag_days: 0
+    category: surveys
+    seasonal_adjustment: nsa
+    source: University of Michigan
+    used_for: [gdp]
+    notes: Preliminary print is released mid-month; lag 0 means it can arrive before month-end.
+
+  - id: CFNAI
+    name: Chicago Fed National Activity Index
+    frequency: monthly
+    units: index
+    transform: level
+    publication_lag_days: 23
+    category: surveys
+    seasonal_adjustment: nsa
+    source: Federal Reserve Bank of Chicago
+    used_for: [gdp]
+    notes: Zero means trend growth; already a standardized activity composite.
+
+  - id: GACDFSA066MSFRBPHI
+    name: Philadelphia Fed Manufacturing Business Outlook, Current General Activity
+    frequency: monthly
+    units: diffusion index
+    transform: level
+    publication_lag_days: 0
+    category: surveys
+    seasonal_adjustment: sa
+    source: Federal Reserve Bank of Philadelphia
+    used_for: [gdp]
+    notes: Regional PMI-style survey; released during the reference month.
+
+  - id: GACDISA066MSFRBNY
+    name: Empire State Manufacturing Survey, General Business Conditions
+    frequency: monthly
+    units: diffusion index
+    transform: level
+    publication_lag_days: 0
+    category: surveys
+    seasonal_adjustment: sa
+    source: Federal Reserve Bank of New York
+    used_for: [gdp]
+    notes: Regional PMI-style survey; released mid-month.
+
+  # --- Inflation inputs -------------------------------------------------------
+  - id: CUSR0000SAH1
+    name: CPI for All Urban Consumers, Shelter
+    frequency: monthly
+    units: index 1982-1984=100
+    transform: log_diff
+    publication_lag_days: 13
+    category: prices
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [inflation]
+
+  - id: CUSR0000SETB01
+    name: CPI for All Urban Consumers, Gasoline (All Types)
+    frequency: monthly
+    units: index 1982-1984=100
+    transform: log_diff
+    publication_lag_days: 13
+    category: prices
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [inflation]
+
+  - id: PPIFIS
+    name: Producer Price Index by Commodity, Final Demand
+    frequency: monthly
+    units: index Nov 2009=100
+    transform: log_diff
+    publication_lag_days: 14
+    category: prices
+    seasonal_adjustment: sa
+    source: U.S. Bureau of Labor Statistics
+    used_for: [inflation]
+    notes: PPI often leads CPI for goods prices.
+
+  - id: DCOILWTICO
+    name: Crude Oil Prices, West Texas Intermediate
+    frequency: daily
+    units: dollars per barrel
+    transform: log_diff
+    publication_lag_days: 1
+    category: prices
+    seasonal_adjustment: nsa
+    source: U.S. Energy Information Administration
+    used_for: [inflation]
+    notes: High-frequency energy prices used later to nowcast gasoline and headline CPI.
