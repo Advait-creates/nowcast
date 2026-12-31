@@ -1,7 +1,7 @@
 # Macro series used by nowcast.
 #
 # frequency            native sampling frequency on FRED
-# transform            intended Day-2 transformation (not applied yet)
+# transform            stationarity transform applied by the Day-2 pipeline
 # publication_lag_days typical days after the observation period ends until
 #                      the first official print (used later for the ragged edge)
 # used_for             gdp | inflation | both | target
