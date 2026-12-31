@@ -2,7 +2,7 @@
 
 Live U.S. macroeconomic nowcasting: estimate current-quarter real GDP growth and current-month inflation **before** the official releases, then score those estimates against the actual prints and against the Atlanta Fed GDPNow and New York Fed Staff Nowcast.
 
-This repository is being built as a flagship data-science project. Day 1 lays the foundation: package layout, FRED/ALFRED ingestion, a local cache, tests, and CI.
+This repository is being built as a flagship data-science project. Day 1 laid the ingestion foundation. Day 2 adds the data pipeline: transforms, mixed-frequency alignment, ragged-edge masks, and real-time vintages.
 
 ## Why this exists
 
@@ -20,7 +20,7 @@ The end state of this project is a small platform that:
 
 ## Current status
 
-**Day 1 — foundation.** You can install the package, list the series catalog, download FRED data with or without an API key, and inspect the local cache.
+**Day 2 — data pipeline.** You can download FRED/ALFRED series, transform them, align mixed frequencies, and build a real-time panel as of any date.
 
 ```bash
 python3 -m venv .venv
@@ -32,6 +32,9 @@ nowcast fetch                 # uses FRED_API_KEY if set, otherwise public CSV
 nowcast fetch UNRATE PAYEMS
 nowcast show UNRATE
 nowcast status
+nowcast transform UNRATE --as-of 2020-04-03
+nowcast panel --as-of 2020-04-03 --freq quarterly --used-for gdp
+nowcast ragged --as-of 2020-04-03 --used-for gdp
 ```
 
 Optional API key (recommended for ALFRED vintage *lists* and official JSON):
@@ -56,6 +59,7 @@ src/nowcast/            Python package
   ingest/fred.py        FRED API + CSV/ALFRED fallback
   ingest/cache.py       parquet files + SQLite fetch log
   ingest/pipeline.py    catalog → download → cache
+  features/             transforms, alignment, vintages, panels
   cli.py                `nowcast` command
 tests/                  pytest suite with mocked HTTP
 docs/devlog/            daily explainers and interview questions

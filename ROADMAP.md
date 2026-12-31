@@ -16,10 +16,12 @@ Target: a fully runnable v1.0.0 by **11 January 2027**. Each day lands as its ow
 
 ## Day 2 — Data pipeline
 
-- [ ] Transformations: log-diffs, annualized growth, standardization
-- [ ] Mixed-frequency alignment (monthly/weekly → quarterly)
-- [ ] Ragged-edge handling
-- [ ] Real-time vintage panel construction
+- [x] Transformations: log-diffs, annualized growth, standardization
+- [x] Mixed-frequency alignment (monthly/weekly → quarterly)
+- [x] Ragged-edge handling
+- [x] Real-time vintage panel construction
+- [x] Look-ahead tests: earlier vintages exclude later observations and revisions
+- [x] Day 2 devlog
 
 ## Days 3–4 — Core GDP model
 
