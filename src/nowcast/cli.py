@@ -10,6 +10,15 @@ from datetime import date
 from nowcast import __version__
 from nowcast.catalog import catalog_by_id, load_catalog
 from nowcast.exceptions import NowcastError
+from nowcast.features.align import prepare_native
+from nowcast.features.panel import build_panel, write_panel
+from nowcast.features.ragged import apply_as_of_mask, ragged_edge_table
+from nowcast.features.standardize import expanding_zscore
+from nowcast.features.vintages import (
+    build_native_snapshot,
+    load_series_as_of,
+    resolve_vintage_date,
+)
 from nowcast.ingest.cache import SeriesCache
 from nowcast.ingest.fred import FredClient
 from nowcast.ingest.pipeline import ingest_catalog
@@ -65,6 +74,29 @@ def build_parser() -> argparse.ArgumentParser:
     vintages.add_argument("series_id")
 
     sub.add_parser("status", help="show cache summary and data-source mode")
+
+    transform = sub.add_parser("transform", help="print a transformed series")
+    transform.add_argument("series_id")
+    transform.add_argument("--as-of", dest="as_of", help="real-time as-of date")
+    transform.add_argument("-n", "--rows", type=int, default=8)
+    transform.add_argument(
+        "--standardize", action="store_true", help="also print expanding z-scores"
+    )
+
+    panel = sub.add_parser("panel", help="build a mixed-frequency aligned panel")
+    panel.add_argument("--as-of", dest="as_of", help="real-time as-of date")
+    panel.add_argument(
+        "--freq",
+        choices=("monthly", "quarterly"),
+        default="quarterly",
+        help="alignment frequency",
+    )
+    panel.add_argument("--used-for", dest="used_for", help="gdp or inflation subset")
+    panel.add_argument("series_ids", nargs="*", help="optional subset of FRED ids")
+
+    ragged = sub.add_parser("ragged", help="show the ragged edge as of a date")
+    ragged.add_argument("--as-of", dest="as_of", help="real-time as-of date")
+    ragged.add_argument("--used-for", dest="used_for", help="gdp or inflation subset")
     return parser
 
 
@@ -188,12 +220,106 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _as_of_or_today(value: str | None) -> date:
+    parsed = _parse_date(value)
+    return parsed or date.today()
+
+
+def cmd_transform(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    specs = catalog_by_id(load_catalog(settings.catalog_path))
+    series_id = args.series_id.upper()
+    spec = specs.get(series_id)
+    if spec is None:
+        raise NowcastError(f"{series_id} is not in the catalog")
+    as_of = _as_of_or_today(args.as_of)
+    cache = SeriesCache(settings.cache_dir, ttl_hours=settings.cache_ttl_hours)
+    with FredClient(
+        api_key=settings.fred_api_key, timeout=settings.request_timeout
+    ) as client:
+        raw, used_vintage = load_series_as_of(spec, cache, client, as_of)
+    native = prepare_native(raw, spec)
+    masked = apply_as_of_mask(native, spec, as_of, use_publication_lag=not used_vintage)
+    if args.standardize:
+        masked["zscore"] = expanding_zscore(masked["transformed"])
+    print(
+        f"{series_id}: {spec.name} | transform={spec.transform} | "
+        f"as_of={as_of} | vintage={resolve_vintage_date(as_of) or 'current'}"
+    )
+    tail = masked.tail(args.rows).copy()
+    tail["date"] = tail["date"].dt.date
+    cols = ["date", "value", "transformed"]
+    if args.standardize:
+        cols.append("zscore")
+    print(tail.loc[:, cols].to_string(index=False))
+    return 0
+
+
+def cmd_panel(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    specs = load_catalog(settings.catalog_path)
+    as_of = _as_of_or_today(args.as_of)
+    cache = SeriesCache(settings.cache_dir, ttl_hours=settings.cache_ttl_hours)
+    with FredClient(
+        api_key=settings.fred_api_key, timeout=settings.request_timeout
+    ) as client:
+        result = build_panel(
+            specs,
+            cache,
+            as_of,
+            client=client,
+            target_frequency=args.freq,
+            used_for=args.used_for,
+            series_ids=args.series_ids or None,
+        )
+    path = write_panel(result, settings.cache_dir)
+    vintage = result.vintage_date.isoformat() if result.vintage_date else "current"
+    print(
+        f"panel as_of={result.as_of} freq={result.target_frequency} vintage={vintage}"
+    )
+    print(
+        f"rows={len(result.transformed)} cols={max(len(result.transformed.columns) - 1, 0)}"
+    )
+    print(f"wrote {path}")
+    tail = result.transformed.tail(6).copy()
+    if not tail.empty:
+        tail["date"] = tail["date"].dt.date
+        print(tail.to_string(index=False))
+    print("\nRagged edge")
+    print(result.coverage.to_string(index=False))
+    return 0
+
+
+def cmd_ragged(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    specs = load_catalog(settings.catalog_path)
+    as_of = _as_of_or_today(args.as_of)
+    cache = SeriesCache(settings.cache_dir, ttl_hours=settings.cache_ttl_hours)
+    selected = specs
+    if args.used_for:
+        needle = args.used_for.lower()
+        selected = [
+            spec for spec in specs if needle in spec.used_for or "both" in spec.used_for
+        ]
+    with FredClient(
+        api_key=settings.fred_api_key, timeout=settings.request_timeout
+    ) as client:
+        snapshot = build_native_snapshot(selected, cache, as_of, client=client)
+    table = ragged_edge_table(snapshot, catalog_by_id(selected), as_of)
+    print(f"ragged edge as_of={as_of}")
+    print(table.to_string(index=False))
+    return 0
+
+
 COMMANDS = {
     "catalog": cmd_catalog,
     "fetch": cmd_fetch,
     "show": cmd_show,
     "vintages": cmd_vintages,
     "status": cmd_status,
+    "transform": cmd_transform,
+    "panel": cmd_panel,
+    "ragged": cmd_ragged,
 }
 
 

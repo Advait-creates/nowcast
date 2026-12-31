@@ -25,3 +25,6 @@ catalog:
 
 fetch:
 	$(BIN)/nowcast fetch
+
+panel:
+	$(BIN)/nowcast panel --freq quarterly --used-for gdp
