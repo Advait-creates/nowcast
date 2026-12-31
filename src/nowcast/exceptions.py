@@ -19,3 +19,7 @@ class FredParseError(FredError):
 
 class CacheError(NowcastError):
     """Raised when the local cache cannot be read or written."""
+
+
+class PipelineError(NowcastError):
+    """Raised when a transformation, alignment, or vintage panel is invalid."""
