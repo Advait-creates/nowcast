@@ -2,7 +2,7 @@
 
 Live U.S. macroeconomic nowcasting: estimate current-quarter real GDP growth and current-month inflation **before** the official releases, then score those estimates against the actual prints and against the Atlanta Fed GDPNow and New York Fed Staff Nowcast.
 
-This repository is being built as a flagship data-science project. Day 1 laid the ingestion foundation. Day 2 adds the data pipeline: transforms, mixed-frequency alignment, ragged-edge masks, and real-time vintages.
+This repository is being built as a flagship data-science project. Days 1–2 built ingestion and the real-time panel. Day 3 adds the first GDP nowcasts: a bridge-equation baseline and a dynamic factor model.
 
 ## Why this exists
 
@@ -20,7 +20,7 @@ The end state of this project is a small platform that:
 
 ## Current status
 
-**Day 2 — data pipeline.** You can download FRED/ALFRED series, transform them, align mixed frequencies, and build a real-time panel as of any date.
+**Day 3 — GDP models.** You can build the real-time panel and nowcast current-quarter real GDP growth.
 
 ```bash
 python3 -m venv .venv
@@ -35,6 +35,8 @@ nowcast status
 nowcast transform UNRATE --as-of 2020-04-03
 nowcast panel --as-of 2020-04-03 --freq quarterly --used-for gdp
 nowcast ragged --as-of 2020-04-03 --used-for gdp
+nowcast gdp
+nowcast gdp --as-of 2020-04-03 --model both
 ```
 
 Optional API key (recommended for ALFRED vintage *lists* and official JSON):
@@ -60,6 +62,7 @@ src/nowcast/            Python package
   ingest/cache.py       parquet files + SQLite fetch log
   ingest/pipeline.py    catalog → download → cache
   features/             transforms, alignment, vintages, panels
+  estimate/             bridge equation and DynamicFactorMQ
   cli.py                `nowcast` command
 tests/                  pytest suite with mocked HTTP
 docs/devlog/            daily explainers and interview questions
