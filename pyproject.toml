@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nowcast"
-version = "0.2.0"
+version = "0.3.0"
 description = "Live U.S. macroeconomic nowcasting platform"
 readme = "README.md"
 license = "MIT"
@@ -27,6 +27,7 @@ dependencies = [
     "PyYAML>=6.0",
     "pyarrow>=15",
     "python-dotenv>=1.0",
+    "statsmodels>=0.14",
 ]
 
 [project.optional-dependencies]
