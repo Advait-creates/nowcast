@@ -25,9 +25,11 @@ Target: a fully runnable v1.0.0 by **11 January 2027**. Each day lands as its ow
 
 ## Days 3–4 — Core GDP model
 
-- [ ] Bridge-equation baseline
-- [ ] Dynamic factor model (`statsmodels` DynamicFactorMQ)
+- [x] Bridge-equation baseline
+- [x] Dynamic factor model (`statsmodels` DynamicFactorMQ), first version
 - [ ] Kalman filter for missing / ragged observations
+- [ ] DFM uncertainty estimates
+- [x] Day 3 CLI (`nowcast gdp`) and devlog
 
 ## Day 5 — ML benchmarks
 

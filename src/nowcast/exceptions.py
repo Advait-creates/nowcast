@@ -23,3 +23,7 @@ class CacheError(NowcastError):
 
 class PipelineError(NowcastError):
     """Raised when a transformation, alignment, or vintage panel is invalid."""
+
+
+class ModelError(NowcastError):
+    """Raised when a nowcast model cannot be estimated or scored."""

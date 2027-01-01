@@ -28,3 +28,6 @@ fetch:
 
 panel:
 	$(BIN)/nowcast panel --freq quarterly --used-for gdp
+
+gdp:
+	$(BIN)/nowcast gdp

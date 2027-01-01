@@ -9,6 +9,7 @@ from datetime import date
 
 from nowcast import __version__
 from nowcast.catalog import catalog_by_id, load_catalog
+from nowcast.estimate.gdp import run_gdp_nowcast
 from nowcast.exceptions import NowcastError
 from nowcast.features.align import prepare_native
 from nowcast.features.panel import build_panel, write_panel
@@ -97,6 +98,15 @@ def build_parser() -> argparse.ArgumentParser:
     ragged = sub.add_parser("ragged", help="show the ragged edge as of a date")
     ragged.add_argument("--as-of", dest="as_of", help="real-time as-of date")
     ragged.add_argument("--used-for", dest="used_for", help="gdp or inflation subset")
+
+    gdp = sub.add_parser("gdp", help="nowcast current-quarter real GDP growth")
+    gdp.add_argument("--as-of", dest="as_of", help="real-time as-of date")
+    gdp.add_argument(
+        "--model",
+        choices=("bridge", "dfm", "both"),
+        default="both",
+        help="which GDP model to run",
+    )
     return parser
 
 
@@ -311,6 +321,37 @@ def cmd_ragged(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gdp(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    specs = load_catalog(settings.catalog_path)
+    as_of = _as_of_or_today(args.as_of)
+    cache = SeriesCache(settings.cache_dir, ttl_hours=settings.cache_ttl_hours)
+    with FredClient(
+        api_key=settings.fred_api_key, timeout=settings.request_timeout
+    ) as client:
+        result = run_gdp_nowcast(specs, cache, as_of, client=client, model=args.model)
+    quarter = result.target_quarter.date().isoformat()
+    print(f"GDP nowcast as_of={result.as_of} target_quarter={quarter}")
+    if result.last_released_quarter is not None:
+        print(
+            f"last released: {result.last_released_quarter.date()} "
+            f"{result.last_released_gdp:.2f}% SAAR"
+        )
+    if result.bridge is not None:
+        print(
+            f"bridge: {result.bridge.nowcast:.2f}% SAAR  "
+            f"R^2={result.bridge.r_squared:.3f}  n={result.bridge.n_train}  "
+            f"predictors={','.join(result.bridge.predictors)}"
+        )
+    if result.dfm is not None:
+        print(
+            f"dfm:    {result.dfm.nowcast:.2f}% SAAR  "
+            f"factors={result.dfm.factors}  monthly={result.dfm.n_monthly}  "
+            f"llf={result.dfm.loglike:.1f}"
+        )
+    return 0
+
+
 COMMANDS = {
     "catalog": cmd_catalog,
     "fetch": cmd_fetch,
@@ -320,6 +361,7 @@ COMMANDS = {
     "transform": cmd_transform,
     "panel": cmd_panel,
     "ragged": cmd_ragged,
+    "gdp": cmd_gdp,
 }
 
 
